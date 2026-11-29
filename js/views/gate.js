@@ -27,8 +27,17 @@ function stepConnect(box, onReady) {
     onsubmit: async (e) => {
       e.preventDefault();
       msg.className = 'small'; msg.textContent = '';
-      let cfg = code.value.trim() ? vault.readSetupCode(code.value) : { apiUrl: url.value.trim(), apiKey: key.value.trim() };
-      if (!cfg) { fail('That setup code isn’t valid.'); return; }
+      const codeVal = code.value.trim();
+      const keyVal = key.value.trim().split(/\s+/).pop() || '';
+      let cfg;
+      if (codeVal && !/^NWP1\./.test(codeVal) && /^[A-Za-z0-9_-]{30,60}$/.test(codeVal) && url.value.trim()) {
+        cfg = { apiUrl: url.value.trim(), apiKey: codeVal }; // an API key pasted into the setup code box
+      } else if (codeVal) {
+        cfg = vault.readSetupCode(codeVal);
+        if (!cfg) { fail('That setup code isn’t valid. Setup codes start with NWP1. To connect for the first time, leave this box empty and use the web app URL and API key below.'); return; }
+      } else {
+        cfg = { apiUrl: url.value.trim(), apiKey: keyVal };
+      }
       if (!validUrl(cfg.apiUrl)) { fail('The web app URL should start with https://script.google.com/ and end with /exec.'); return; }
       if (cfg.apiKey.length < 20) { fail('The API key looks too short.'); return; }
       btn.disabled = true; btn.textContent = 'Checking…';

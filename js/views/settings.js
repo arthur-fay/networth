@@ -4,7 +4,7 @@ import * as vault from '../vault.js';
 import { call, validUrl } from '../api.js';
 import { S, sync, savePrefs } from '../store.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 
 export function settingsView(app) {
   const m = app.model;
@@ -21,6 +21,11 @@ export function settingsView(app) {
         h('div', h('span', 'Log rows'), h('b', m ? `${m.log.length} used · ${m.meta.logFree} empty` : '—')),
         h('div', h('span', 'Waiting to sync'), h('b', String(S.queue.length)))),
       S.error ? h('p.bad.small', S.error.message) : null,
+      field('Sync automatically', select([
+        ['30', 'Every 30 seconds'], ['60', 'Every minute'], ['120', 'Every 2 minutes'],
+        ['300', 'Every 5 minutes'], ['900', 'Every 15 minutes'], ['0', 'Only when I open the app or tap Sync']
+      ], String(app.prefs.syncEvery == null ? 60 : app.prefs.syncEvery), (v) => { savePrefs({ syncEvery: Number(v) }); toast('Saved'); }, { 'aria-label': 'Sync automatically' }),
+      'While the app is open. It also syncs whenever you open it, and new entries go to your sheet right away. Syncing more often uses a little more battery and data.'),
       h('div.btn-row', h('button.primary', { type: 'button', onclick: () => sync() }, 'Sync now'))),
     card('Security', { id: 'set-security', sub: 'Your link, key and cached data are encrypted on this device with your PIN.' },
       field('Lock automatically', select([[1, 'After 1 minute away'], [5, 'After 5 minutes away'], [15, 'After 15 minutes away'], [60, 'After 1 hour away'], [0, 'Only when I lock it']].map(([v, t]) => [String(v), t]), String(app.prefs.autoLock), (v) => savePrefs({ autoLock: Number(v) }))),
@@ -84,7 +89,13 @@ function showCode(app) {
           clear(out);
           const ta = h('textarea.code', { readonly: true, rows: 3 }, code);
           out.append(ta, h('div.btn-row',
-            h('button.primary', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(code); toast('Copied', 'good'); } catch { ta.select(); } } }, 'Copy code')),
+            h('button.primary', { type: 'button', onclick: async () => {
+              try { await navigator.clipboard.writeText(code); toast('Copied', 'good'); return; } catch { /* fall back below */ }
+              ta.focus(); ta.select();
+              let ok = false;
+              try { ok = document.execCommand('copy'); } catch { ok = false; }
+              toast(ok ? 'Copied' : 'The code is selected. Press Ctrl+C (Cmd+C on a Mac) to copy it.', ok ? 'good' : '');
+            } }, 'Copy code')),
           h('p.small.muted', 'On the new device, open this site and paste the code. If you ever share it by mistake, run rotateKey() in Apps Script.'));
         }
       }, field('Confirm your PIN', pin), msg, h('button', { type: 'submit' }, 'Show code')),

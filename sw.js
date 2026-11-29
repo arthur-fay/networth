@@ -1,6 +1,6 @@
 // Caches the app's own files so it opens offline. It never touches requests to your
 // Apps Script link: those always go to the network, and the app keeps its own encrypted copy.
-const VERSION = 'nwplus-1.0.0';
+const VERSION = 'nwplus-1.0.1';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './vendor/chart.umd.min.js',
   './js/main.js', './js/util.js', './js/vault.js', './js/api.js', './js/store.js', './js/model.js',

@@ -152,8 +152,14 @@ document.addEventListener('visibilitychange', () => {
   updateHeader();
 });
 window.addEventListener('focus', () => { if (S.key && Date.now() - S.lastSync > 15000) sync(); });
-// While the app is open, pull the sheet's latest numbers about once a minute.
-setInterval(() => { if (S.key && document.visibilityState === 'visible' && Date.now() - S.lastSync > 60000) sync(); updateHeader(); }, 15000);
+// While the app is open, pull the sheet's latest numbers on the schedule picked in Settings.
+setInterval(() => {
+  if (S.key && document.visibilityState === 'visible') {
+    const every = Number(S.prefs.syncEvery);
+    if (every > 0 && Date.now() - Math.max(S.lastSync, S.lastAttempt || 0) > every * 1000) sync();
+  }
+  updateHeader();
+}, 5000);
 
 function unlocked(key, cfg) {
   buildShell();

@@ -5,6 +5,7 @@ import { buildModel } from './model.js';
 
 export const DEFAULT_PREFS = {
   autoLock: 5,
+  syncEvery: 60,
   postApr: {},
   floor: 1000,
   dismissed: [],
@@ -14,7 +15,7 @@ export const DEFAULT_PREFS = {
 
 export const S = {
   key: null, cfg: null, raw: null, model: null, modelError: null,
-  queue: [], prefs: { ...DEFAULT_PREFS }, lastSync: 0, syncing: false, error: null,
+  queue: [], prefs: { ...DEFAULT_PREFS }, lastSync: 0, lastAttempt: 0, syncing: false, error: null,
   notices: [], version: 0
 };
 
@@ -83,7 +84,7 @@ export function sync() {
   if (running) return running;
   const key = S.key;
   running = (async () => {
-    S.syncing = true; S.error = null; emit();
+    S.syncing = true; S.error = null; S.lastAttempt = Date.now(); emit();
     try {
       for (let pass = 0; pass < 5; pass++) {
         const pending = S.queue.filter((o) => !o.error);
